@@ -27,6 +27,7 @@
             color: #4a00e0;
             font-weight: bold;
         }
+        
     </style>
 </head>
 <body class="bg-gradient-to-br from-gray-900 via-purple-900 to-gray-900 text-white min-h-screen">
@@ -68,6 +69,7 @@
                 <button id="logoutBtn" class="bg-purple-600 hover:bg-purple-700 px-3 py-1 rounded-lg text-sm transition">Logout</button>
             </div>
         </div>
+        
     </nav>
 
     <div class="lg:hidden fixed top-16 left-0 right-0 z-40 px-4 py-2 bg-black bg-opacity-80 backdrop-blur-md border-b border-purple-800 border-opacity-50">
@@ -79,18 +81,46 @@
     </div>
 
     <!-- Main Content -->
-    <div class="container px-6 mx-auto pt-16 pb-24">
+    <div class="container px-6 mx-auto pt-20 pb-24">
         <!-- Loading Indicator -->
         <div id="loading" class="text-center mt-4 hidden">
-            <div class="inline-block animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-purple-500"></div>
-            <p class="mt-2 text-purple-300">Loading songs...</p>
+         
+            
         </div>
 
-        <!-- Section Title -->
-        <h2 id="sectionTitle" class="text-2xl font-bold mb-6 ml-2 text-purple-100">All Songs</h2>
+       
 
         <!-- Message Display -->
         <div id="message" class="text-red-400 p-4 hidden"></div>
+        <!-- Add this near the top of your main content (after the section title) -->
+<div class="flex gap-4 mb-6 ml-2">
+    <button id="showAllSongs" class="px-4 py-2 bg-purple-600 rounded-lg hover:bg-purple-700 transition">All Songs</button>
+    <button id="showLikedSongs" class="px-4 py-2 bg-purple-600 rounded-lg hover:bg-purple-700 transition">Liked Songs</button>
+    <button id="showCreatePlaylist" class="px-4 py-2 bg-purple-600 rounded-lg hover:bg-purple-700 transition">Create Playlist</button>
+</div>
+
+<!-- Add this modal at the bottom of your body (before the script tags) -->
+<div id="playlistModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+    <div class="bg-gray-800 rounded-lg p-6 w-full max-w-md">
+        <h3 class="text-xl font-bold mb-4">Create New Playlist</h3>
+        <input type="text" id="playlistName" placeholder="Playlist name" class="w-full p-2 rounded bg-gray-700 mb-4">
+        <div class="flex justify-end gap-2">
+            <button id="cancelPlaylist" class="px-4 py-2 rounded-lg bg-gray-600 hover:bg-gray-700 transition">Cancel</button>
+            <button id="savePlaylist" class="px-4 py-2 rounded-lg bg-purple-600 hover:bg-purple-700 transition">Save</button>
+        </div>
+    </div>
+</div>
+
+<!-- Add this dropdown near the player controls -->
+<div class="relative hidden md:block" id="playlistsDropdownContainer">
+    <button id="playlistsDropdownBtn" class="flex items-center gap-2 text-purple-300 hover:text-white">
+        <span>My Playlists</span>
+        <i class="fas fa-chevron-down text-xs"></i>
+    </button>
+    <div id="playlistsDropdown" class="absolute bottom-full mb-2 right-0 w-48 bg-gray-800 rounded-lg shadow-lg py-2 hidden z-10">
+        <!-- Playlists will be added here dynamically -->
+    </div>
+</div>
 
         <!-- Songs Grid -->
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 p-2" id="songsList"></div>
@@ -109,6 +139,10 @@
                     </div>
                 </div>
 
+                
+                
+                
+
                 <!-- Player Controls -->
                 <div class="flex flex-col items-center w-full md:w-2/4">
                     <div class="flex items-center gap-4 mb-2">
@@ -126,6 +160,7 @@
                         <audio id="audioPlayer" class="w-full audio-player"></audio>
                     </div>
                 </div>
+                
 
                 <!-- Additional Controls -->
                 <div class="hidden md:flex items-center gap-4 w-full md:w-1/4 justify-end">

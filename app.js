@@ -455,3 +455,219 @@ if (mobileSearchInput) mobileSearchInput.value = '';
 displaySongs(allSongs);
 document.getElementById('sectionTitle').textContent = 'All Songs';
 }
+
+// Add these to your existing player state variables
+let userPlaylists = [];
+let showingPlaylist = null;
+
+// Add these event listeners in your initialization code
+document.addEventListener('DOMContentLoaded', function() {
+    // ... existing code ...
+    
+    // New event listeners
+    document.getElementById('showAllSongs').addEventListener('click', showAllSongs);
+    document.getElementById('showLikedSongs').addEventListener('click', showLikedSongs);
+    document.getElementById('showCreatePlaylist').addEventListener('click', showCreatePlaylistModal);
+    document.getElementById('cancelPlaylist').addEventListener('click', hideCreatePlaylistModal);
+    document.getElementById('savePlaylist').addEventListener('click', saveNewPlaylist);
+    
+    if (document.getElementById('playlistsDropdownBtn')) {
+        document.getElementById('playlistsDropdownBtn').addEventListener('click', togglePlaylistsDropdown);
+    }
+    
+    // ... rest of your existing initialization code ...
+});
+
+// Add these new functions to your existing JavaScript:
+
+// Toggle playlists dropdown
+function togglePlaylistsDropdown() {
+    const dropdown = document.getElementById('playlistsDropdown');
+    dropdown.classList.toggle('hidden');
+}
+
+// Show all songs
+function showAllSongs() {
+    showingFavorites = false;
+    showingPlaylist = null;
+    sectionTitle.textContent = 'All Songs';
+    displaySongs(allSongs);
+}
+
+// Show liked songs
+async function showLikedSongs() {
+    const user = JSON.parse(sessionStorage.getItem('user'));
+    if (!user) {
+        alert('Please log in to view liked songs');
+        return;
+    }
+
+    try {
+        loading.classList.remove('hidden');
+        
+        // Find or create favorite playlist
+        if (!favoritePlaylist) {
+            const response = await fetch(`https://sonix-s830.onrender.com/api/playlists/user/${user.id}`, {
+                headers: { 'accept': '*/*' }
+            });
+            const playlists = await response.json();
+            if (response.ok && playlists.length > 0) {
+                favoritePlaylist = playlists[0];
+            } else {
+                // Create favorite playlist if it doesn't exist
+                const createResponse = await fetch('https://sonix-s830.onrender.com/api/playlists', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'accept': '*/*'
+                    },
+                    body: JSON.stringify({
+                        playlistName: 'Favorites',
+                        userId: user.id
+                    })
+                });
+                favoritePlaylist = await createResponse.json();
+            }
+        }
+
+        // Get liked songs
+        const likedResponse = await fetch(`https://sonix-s830.onrender.com/api/playlists/${favoritePlaylist.id}/songs`);
+        const likedSongs = await likedResponse.json();
+        
+        showingFavorites = true;
+        showingPlaylist = null;
+        sectionTitle.textContent = 'Liked Songs';
+        displaySongs(likedSongs);
+    } catch (error) {
+        console.error('Error fetching liked songs:', error);
+        message.textContent = 'Failed to load liked songs. Please try again later.';
+        message.classList.remove('hidden');
+    } finally {
+        loading.classList.add('hidden');
+    }
+}
+
+// Show create playlist modal
+function showCreatePlaylistModal() {
+    const user = JSON.parse(sessionStorage.getItem('user'));
+    if (!user) {
+        alert('Please log in to create playlists');
+        return;
+    }
+    document.getElementById('playlistModal').classList.remove('hidden');
+}
+
+// Hide create playlist modal
+function hideCreatePlaylistModal() {
+    document.getElementById('playlistModal').classList.add('hidden');
+    document.getElementById('playlistName').value = '';
+}
+
+// Save new playlist
+async function saveNewPlaylist() {
+    const playlistName = document.getElementById('playlistName').value.trim();
+    if (!playlistName) {
+        alert('Please enter a playlist name');
+        return;
+    }
+
+    const user = JSON.parse(sessionStorage.getItem('user'));
+    if (!user) {
+        alert('Please log in to create playlists');
+        return;
+    }
+
+    try {
+        const response = await fetch('https://sonix-s830.onrender.com/api/playlists', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'accept': '*/*'
+            },
+            body: JSON.stringify({
+                playlistName: playlistName,
+                userId: user.id
+            })
+        });
+
+        if (!response.ok) {
+            throw new Error('Failed to create playlist');
+        }
+
+        const newPlaylist = await response.json();
+        userPlaylists.push(newPlaylist);
+        updatePlaylistsDropdown();
+        hideCreatePlaylistModal();
+    } catch (error) {
+        console.error('Error creating playlist:', error);
+        alert('Failed to create playlist. Please try again.');
+    }
+}
+
+// Update playlists dropdown
+async function updatePlaylistsDropdown() {
+    const user = JSON.parse(sessionStorage.getItem('user'));
+    if (!user) return;
+
+    try {
+        const response = await fetch(`https://sonix-s830.onrender.com/api/playlists/user/${user.id}`, {
+            headers: { 'accept': '*/*' }
+        });
+        
+        if (response.ok) {
+            userPlaylists = await response.json();
+            const dropdown = document.getElementById('playlistsDropdown');
+            dropdown.innerHTML = '';
+            
+            userPlaylists.forEach(playlist => {
+                if (playlist.playlistName !== 'Favorites') { // Skip favorites playlist
+                    const item = document.createElement('div');
+                    item.className = 'px-4 py-2 hover:bg-gray-700 cursor-pointer';
+                    item.textContent = playlist.playlistName;
+                    item.addEventListener('click', () => showPlaylistSongs(playlist));
+                    dropdown.appendChild(item);
+                }
+            });
+            
+            document.getElementById('playlistsDropdownContainer').classList.remove('hidden');
+        }
+    } catch (error) {
+        console.error('Error fetching playlists:', error);
+    }
+}
+
+// Show songs in a specific playlist
+async function showPlaylistSongs(playlist) {
+    try {
+        loading.classList.remove('hidden');
+        
+        const response = await fetch(`https://sonix-s830.onrender.com/api/playlists/${playlist.id}/songs`);
+        if (!response.ok) {
+            throw new Error('Failed to fetch playlist songs');
+        }
+        
+        const songs = await response.json();
+        showingPlaylist = playlist;
+        showingFavorites = false;
+        sectionTitle.textContent = playlist.playlistName;
+        displaySongs(songs);
+    } catch (error) {
+        console.error('Error fetching playlist songs:', error);
+        message.textContent = 'Failed to load playlist. Please try again later.';
+        message.classList.remove('hidden');
+    } finally {
+        loading.classList.add('hidden');
+    }
+}
+
+// Modify your existing toggleFavorite function to update UI when favoriting:
+async function toggleFavorite(songId) {
+    // ... existing toggleFavorite code ...
+    
+    // After successfully toggling favorite, update the UI if we're viewing favorites
+    if (showingFavorites) {
+        await showLikedSongs();
+    }
+    
+    // ... rest of existing code ...
+}

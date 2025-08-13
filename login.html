@@ -57,7 +57,7 @@
                     </div>
                     <input type="email" id="email" name="email" required
                         class="input-field w-full pl-10 pr-3 py-3 rounded-lg text-white placeholder-purple-400 focus:outline-none"
-                        >
+                        placeholder="Enter your email">
                 </div>
             </div>
 
@@ -69,10 +69,14 @@
                     </div>
                     <input type="password" id="password" name="password" required
                         class="input-field w-full pl-10 pr-3 py-3 rounded-lg text-white placeholder-purple-400 focus:outline-none"
-                        >
+                        placeholder="Enter your password">
+                    <div class="absolute inset-y-0 right-0 pr-3 flex items-center">
+                        <button type="button" id="togglePassword" class="text-purple-400 hover:text-purple-300">
+                            <i class="fas fa-eye"></i>
+                        </button>
+                    </div>
                 </div>
             </div>
-
 
             <div>
                 <button type="submit"
@@ -92,64 +96,78 @@
         </div>
     </div>
 
-   <!-- Replace the entire script tag with this updated version -->
-   <script>
-    document.addEventListener("DOMContentEventListener", function() {
-        // Login form submission
-        document.getElementById("loginForm").addEventListener("submit", function(event) {
-            event.preventDefault();
-
-            const email = document.getElementById("email").value.trim().toLowerCase();
-            const password = document.getElementById("password").value;
-
-            // Create a message element if it doesn't exist
-            let message = document.getElementById("message");
-            if (!message) {
-                message = document.createElement('div');
-                message.id = "message";
-                message.className = "text-center mb-4 text-sm";
-                document.getElementById("loginForm").parentNode.insertBefore(message, document.getElementById("loginForm").nextSibling);
+    <script>
+        document.addEventListener("DOMContentLoaded", function() {
+            // Toggle password visibility
+            const togglePassword = document.getElementById('togglePassword');
+            if (togglePassword) {
+                togglePassword.addEventListener('click', function() {
+                    const password = document.getElementById('password');
+                    const type = password.getAttribute('type') === 'password' ? 'text' : 'password';
+                    password.setAttribute('type', type);
+                    this.querySelector('i').classList.toggle('fa-eye');
+                    this.querySelector('i').classList.toggle('fa-eye-slash');
+                });
             }
 
-            // Validation
-            if (!email || !password) {
-                message.textContent = "Please fill in all fields.";
-                message.className = "text-center text-red-500 mb-4 text-sm";
-                return;
+            // Login form submission
+            const loginForm = document.getElementById("loginForm");
+            if (loginForm) {
+                loginForm.addEventListener("submit", function(event) {
+                    event.preventDefault();
+
+                    const email = document.getElementById("email").value.trim().toLowerCase();
+                    const password = document.getElementById("password").value;
+
+                    // Create a message element if it doesn't exist
+                    let message = document.getElementById("message");
+                    if (!message) {
+                        message = document.createElement('div');
+                        message.id = "message";
+                        message.className = "text-center mb-4 text-sm";
+                        loginForm.parentNode.insertBefore(message, loginForm.nextSibling);
+                    }
+
+                    // Validation
+                    if (!email || !password) {
+                        message.textContent = "Please fill in all fields.";
+                        message.className = "text-center text-red-500 mb-4 text-sm";
+                        return;
+                    }
+
+                    // Check if user exists
+                    const users = JSON.parse(localStorage.getItem("users")) || [];
+                    const foundUser = users.find(user => user.email === email);
+
+                    if (!foundUser) {
+                        message.textContent = "User not found. Please sign up first.";
+                        message.className = "text-center text-red-500 mb-4 text-sm";
+                        return;
+                    }
+
+                    // Check password (⚠️ plain-text comparison is unsafe, only for demo)
+                    if (foundUser.password !== password) {
+                        message.textContent = "Incorrect password.";
+                        message.className = "text-center text-red-500 mb-4 text-sm";
+                        return;
+                    }
+
+                    // Store logged-in user in sessionStorage (matches index.html)
+                    sessionStorage.setItem("user", JSON.stringify({
+                        id: foundUser.id,
+                        username: foundUser.username,
+                        email: foundUser.email
+                    }));
+
+                    
+                    message.className = "text-center text-green-500 mb-4 text-sm";
+
+                    setTimeout(() => {
+                        window.location.href = "index.html";
+                    }, 1500);
+                });
             }
-
-            // Check if user exists
-            const users = JSON.parse(localStorage.getItem("users")) || [];
-            const foundUser = users.find(user => user.email === email);
-
-            if (!foundUser) {
-                message.textContent = "User not found. Please sign up first.";
-                message.className = "text-center text-red-500 mb-4 text-sm";
-                return;
-            }
-
-            // Check password (⚠️ plain-text comparison is unsafe, only for demo)
-            if (foundUser.password !== password) {
-                message.textContent = "Incorrect password.";
-                message.className = "text-center text-red-500 mb-4 text-sm";
-                return;
-            }
-
-            // Store logged-in user in sessionStorage (matches index.html)
-            sessionStorage.setItem("user", JSON.stringify({
-                id: foundUser.id,
-                username: foundUser.username,
-                email: foundUser.email
-            }));
-
-            message.textContent = `Welcome back, ${foundUser.username}! Redirecting...`;
-            message.className = "text-center text-green-500 mb-4 text-sm";
-
-            setTimeout(() => {
-                window.location.href = "index.html";
-            }, 1500);
         });
-    });
-</script>
+    </script>
 </body>
 </html>
